@@ -173,7 +173,7 @@ export const PosPage: React.FC<PosPageProps> = ({ onOpenBarcodeModal }) => {
         </div>
 
         {/* Catalog Grid View */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4">
           {products.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-8">
               <p className="font-semibold text-slate-700 text-sm">Aún no hay productos</p>

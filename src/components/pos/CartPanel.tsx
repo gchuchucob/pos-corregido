@@ -90,7 +90,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
       </div>
 
       {/* Cart Items List */}
-      <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-slate-100 p-2">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-slate-100 p-2">
         {cart.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
             <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-3">

@@ -77,7 +77,7 @@ export const CustomersPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 md:p-6 space-y-6">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 md:p-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

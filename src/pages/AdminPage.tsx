@@ -62,7 +62,7 @@ export const AdminPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 md:p-6 space-y-6">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 md:p-6 space-y-6">
       <div>
         <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-blue-600" />
