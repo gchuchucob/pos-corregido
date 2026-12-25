@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatQty, isBulk, qtyStep, round3 } from '../../lib/bulk';
 import { useStore } from '../../context/StoreContext';
 import { computeLine } from '../../lib/cartMath';
 import { 
@@ -28,7 +29,8 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
     clearCart,
     storeProfile,
     selectedCustomer,
-    setSelectedCustomer
+    setSelectedCustomer,
+    can
   } = useStore();
 
   const [activeDiscountItemId, setActiveDiscountItemId] = useState<string | null>(null);
@@ -107,7 +109,8 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
             const lineBase = line.base;
             const lineFinal = line.net;
             const isEditingDiscount = activeDiscountItemId === item.product.id;
-            const isAtStockLimit = item.quantity >= item.product.stock;
+            const isAtStockLimit = item.quantity >= item.product.stock - 1e-9;
+            const step = qtyStep(item.product);
 
             return (
               <div
@@ -125,7 +128,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
                         {item.product.sku}
                       </span>
                       <span className="text-[10px] text-slate-500 tabular-nums">
-                        {storeProfile.currencySymbol}{item.product.price.toFixed(2)} c/u
+                        {storeProfile.currencySymbol}{item.product.price.toFixed(2)} {isBulk(item.product) ? `/${item.product.unit === 'lt' ? 'L' : 'kg'}` : 'c/u'}
                       </span>
                       {item.discountPercentage > 0 && (
                         <span className="inline-flex items-center text-[10px] font-bold text-amber-700 bg-amber-50 px-1 rounded border border-amber-200">
@@ -152,17 +155,17 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
                 <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100/80">
                   <div className="flex items-center gap-1 bg-slate-100 rounded-md p-0.5 border border-slate-200">
                     <button
-                      onClick={() => updateCartItemQty(item.product.id, item.quantity - 1)}
+                      onClick={() => updateCartItemQty(item.product.id, round3(item.quantity - step))}
                       className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-white hover:text-slate-900 transition-colors"
                       title="Disminuir"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
-                    <span className="w-8 text-center text-xs font-semibold text-slate-800 tabular-nums">
-                      {item.quantity}
+                    <span className="min-w-[2.5rem] px-1 text-center text-xs font-semibold text-slate-800 tabular-nums">
+                      {formatQty(item.quantity, item.product.unit)}
                     </span>
                     <button
-                      onClick={() => updateCartItemQty(item.product.id, item.quantity + 1)}
+                      onClick={() => updateCartItemQty(item.product.id, round3(item.quantity + step))}
                       disabled={isAtStockLimit}
                       className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-white hover:text-slate-900 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                       title={isAtStockLimit ? `Stock máximo disponible: ${item.product.stock}` : 'Aumentar'}
@@ -172,6 +175,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    {can('apply_discount') && (
                     <button
                       onClick={() => toggleDiscountEditor(item.product.id)}
                       className={`px-2 py-1 rounded text-[11px] font-medium flex items-center gap-1 border transition-colors ${
@@ -183,6 +187,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
                       <Tag className="w-3 h-3" />
                       {item.discountPercentage > 0 ? `${item.discountPercentage}%` : 'Desc.'}
                     </button>
+                    )}
 
                     <button
                       onClick={() => removeFromCart(item.product.id)}
@@ -273,7 +278,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
 
           <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline">
             <span className="text-sm font-bold text-slate-900">Total a Cobrar:</span>
-            <span className="text-2xl font-black text-[#1E293B] tabular-nums tracking-tight">
+            <span className="text-2xl font-black text-slate-800 tabular-nums tracking-tight">
               {storeProfile.currencySymbol}{cartTotals.total.toFixed(2)}
             </span>
           </div>
@@ -286,7 +291,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onOpenCheckout, onOpenCust
           className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 transition-all shadow-md ${
             cart.length === 0
               ? 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
-              : 'bg-[#0284C7] hover:bg-[#0369A1] active:scale-[0.99] shadow-sky-500/20'
+              : 'bg-sky-600 hover:bg-sky-700 active:scale-[0.99] shadow-sky-500/20'
           }`}
         >
           <span>Cobrar {storeProfile.currencySymbol}{cartTotals.total.toFixed(2)}</span>

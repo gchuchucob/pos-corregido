@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { UNIT_OPTIONS, isBulkUnit, round3 } from '../../lib/bulk';
 import { Product } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
@@ -99,8 +100,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
     if (!category.trim()) return 'La categoría es obligatoria.';
     if (!Number.isFinite(p) || p <= 0) return 'El precio de venta debe ser mayor a 0.';
     if (!Number.isFinite(c) || c < 0) return 'El costo no puede ser negativo.';
-    if (!Number.isInteger(s) || s < 0) return 'El stock debe ser un número entero mayor o igual a 0.';
-    if (!Number.isInteger(ms) || ms < 0) return 'El stock mínimo debe ser un número entero mayor o igual a 0.';
+    const bulk = isBulkUnit(unit);
+    const validAmount = (n: number) => (bulk ? Number.isFinite(n) && round3(n) === n : Number.isInteger(n));
+    const amountText = bulk ? 'un número con hasta 3 decimales' : 'un número entero';
+    if (!validAmount(s) || s < 0) return `El stock debe ser ${amountText} mayor o igual a 0.`;
+    if (!validAmount(ms) || ms < 0) return `El stock mínimo debe ser ${amountText} mayor o igual a 0.`;
     const others = products.filter(p2 => p2.id !== productToEdit?.id);
     const skuOwner = others.find(p2 => p2.sku.toUpperCase() === cleanSku);
     if (skuOwner) return `El SKU ${cleanSku} ya lo usa "${skuOwner.name}".`;
@@ -279,6 +283,24 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
 
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
+                Unidad de venta
+              </label>
+              <select
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white"
+              >
+                {UNIT_OPTIONS.map(o => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+              {isBulkUnit(unit) && (
+                <p className="text-[11px] text-slate-500 mt-1">Se vende por {unit === 'lt' ? 'litro' : 'kilo'} o por monto, con decimales.</p>
+              )}
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">
                 Ubicación en Tienda
               </label>
               <input
@@ -295,7 +317,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
-                Precio Venta ({storeProfile.currencySymbol}) *
+                Precio Venta ({storeProfile.currencySymbol}{isBulkUnit(unit) ? ` por ${unit === 'lt' ? 'litro' : 'kilo'}` : ''}) *
               </label>
               <input
                 type="number"
@@ -311,7 +333,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
 
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
-                Costo Compra ({storeProfile.currencySymbol})
+                Costo Compra ({storeProfile.currencySymbol}{isBulkUnit(unit) ? ` por ${unit === 'lt' ? 'litro' : 'kilo'}` : ''})
               </label>
               <input
                 type="number"
@@ -331,7 +353,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
               <input
                 type="number"
                 min="0"
-                step="1"
+                step={isBulkUnit(unit) ? '0.001' : '1'}
                 required
                 value={stock}
                 onChange={(e) => setStock(e.target.value)}
@@ -347,7 +369,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
               <input
                 type="number"
                 min="0"
-                step="1"
+                step={isBulkUnit(unit) ? '0.001' : '1'}
                 value={minStock}
                 onChange={(e) => setMinStock(e.target.value)}
                 placeholder="0"
@@ -387,7 +409,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
             >
               <Save className="w-4 h-4" />
               <span>{productToEdit ? 'Guardar Cambios' : 'Registrar Producto'}</span>

@@ -55,3 +55,51 @@
     box-shadow: none;
   }
 }
+
+/* Modo oscuro (html.dark). Sin @layer para que gane a las utilidades de Tailwind.
+   La paleta de acento (sky/blue) la pone lib/theme.ts en :root. */
+html.dark {
+  --color-white: #111c30;
+  --color-slate-50: #020617;
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-slate-500: #64748b;
+  --color-slate-600: #94a3b8;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+
+  --color-sky-50: color-mix(in srgb, var(--color-sky-500) 14%, #0f172a);
+  --color-sky-100: color-mix(in srgb, var(--color-sky-500) 24%, #0f172a);
+  --color-sky-200: color-mix(in srgb, var(--color-sky-500) 40%, #0f172a);
+
+  --color-emerald-50: #0d2a22;
+  --color-emerald-200: #14532d;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-amber-50: #2d2008;
+  --color-amber-200: #78350f;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-rose-50: #2a0f17;
+  --color-rose-200: #881337;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+}
+
+html.dark body {
+  background-color: #020617;
+  color: #e2e8f0;
+}
+html.dark .text-white {
+  color: #ffffff;
+}
+html.dark ::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+

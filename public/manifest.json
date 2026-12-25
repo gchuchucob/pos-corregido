@@ -1,6 +1,6 @@
 {
-  "name": "ALTA PINTA - Punto de Venta",
-  "short_name": "ALTA PINTA",
+  "name": "Punto de Venta Cano",
+  "short_name": "Punto de Venta Cano",
   "description": "Punto de venta, inventario y clientes para negocios de la comunidad.",
   "start_url": "/",
   "display": "standalone",

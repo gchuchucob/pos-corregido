@@ -1,4 +1,4 @@
-const CACHE_NAME = 'altapinta-v1';
+const CACHE_NAME = 'altapinta-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

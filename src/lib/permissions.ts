@@ -6,12 +6,15 @@ export type Permission =
   | 'manage_settings'
   | 'manage_team'
   | 'view_reports'
-  | 'view_profits';
+  | 'view_profits'
+  | 'adjust_stock'
+  | 'apply_discount'
+  | 'create_product';
 
 const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  cashier: [],
-  supervisor: ['void_sale', 'manage_inventory', 'view_reports'],
-  owner: ['void_sale', 'manage_inventory', 'view_reports', 'view_profits', 'manage_settings', 'manage_team'],
+  cashier: ['adjust_stock', 'create_product'],
+  supervisor: ['void_sale', 'manage_inventory', 'view_reports', 'adjust_stock', 'apply_discount', 'create_product'],
+  owner: ['void_sale', 'manage_inventory', 'view_reports', 'view_profits', 'manage_settings', 'manage_team', 'adjust_stock', 'apply_discount', 'create_product'],
 };
 
 /** Sin rol conocido no hay permisos. */
@@ -29,7 +32,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const ROLE_DESCRIPTION: Record<Role, string> = {
   owner: 'Dueño del negocio. Acceso completo, incluido el equipo y la configuración.',
   supervisor: 'Vende, maneja inventario, anula ventas y ve reportes.',
-  cashier: 'Solo vende y registra clientes.',
+  cashier: 'Vende, registra clientes, da de alta artículos y hace entradas o salidas de stock por devolución, caducidad o ajuste.',
 };
 
 export const PERMISSION_DENIED_MESSAGE: Record<Permission, string> = {
@@ -39,4 +42,7 @@ export const PERMISSION_DENIED_MESSAGE: Record<Permission, string> = {
   manage_team: 'Solo el encargado puede administrar el equipo.',
   view_reports: 'Solo el encargado o un supervisor pueden ver los reportes.',
   view_profits: 'Solo el encargado puede ver costos y ganancias.',
+  adjust_stock: 'Tu rol no permite ajustar existencias.',
+  apply_discount: 'Solo el encargado o un supervisor pueden aplicar descuentos.',
+  create_product: 'Tu rol no permite dar de alta artículos.',
 };

@@ -64,7 +64,7 @@ export const AuthProvider: React.FC<{ backend: Backend; children: React.ReactNod
     if (business === undefined) return 'loading';
     if (business === null) return 'no_profile';
     if (business.platformStatus === 'rejected') return 'platform_rejected';
-    if (business.platformStatus && business.platformStatus !== 'approved') return 'platform_pending';
+    if (business.platformStatus !== 'approved') return 'platform_pending';
     return 'ready';
   }, [user, profile, business]);
 

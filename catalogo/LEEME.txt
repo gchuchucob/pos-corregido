@@ -1,0 +1,21 @@
+CATÁLOGO DE PRODUCTOS (MÉXICO) - ALTA PINTA / Punto de Venta
+
+Archivo: Catalogo_Mexico_Productos.csv
+
+Contenido: nombre, código de barras (EAN-13 con prefijo 750, de México) y categoría.
+Precio, costo, stock y ubicación van en 0 o vacíos: cada tienda los captura.
+
+CÓMO IMPORTAR
+1. Entra al sistema con tu cuenta de Encargado o Supervisor.
+2. Ve a Inventario.
+3. Haz clic en "Importar CSV" y elige Catalogo_Mexico_Productos.csv.
+4. Al terminar aparece un resumen: importados, repetidos (se omiten) y con error.
+5. Los productos quedan con precio 0. Entra a cada uno (o usa Editar) para poner precio de venta, costo y stock inicial.
+
+Si quieres ver el formato antes, usa el botón "Plantilla" en Inventario.
+
+ATRIBUCIÓN
+Datos tomados de Open Food Facts (https://world.openfoodfacts.org), base abierta con licencia
+ODbL (https://opendatacommons.org/licenses/odbl/). Si redistribuyes o modificas la base,
+debes mantener la atribución y compartir las mejoras con la misma licencia.
+Revisa la licencia antes de venderla como producto comercial.

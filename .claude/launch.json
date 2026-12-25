@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pos-local",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set VITE_BACKEND=local&& npx vite --port=3100"],
+      "port": 3100
+    }
+  ]
+}

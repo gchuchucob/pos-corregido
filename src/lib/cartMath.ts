@@ -29,7 +29,9 @@ export function effectiveTaxRate(product: Product, defaultTaxRate: number): numb
 
 function computeLineCents(item: CartItem, defaultTaxRate: number) {
   const discountPct = Math.max(0, Math.min(100, item.discountPercentage || 0));
-  const base = toCents(item.product.price * item.quantity);
+  const base = item.amountOverride !== undefined
+    ? toCents(item.amountOverride)
+    : toCents(item.product.price * item.quantity);
   const discount = Math.round(base * (discountPct / 100));
   const net = base - discount;
   const tax = Math.round(net * effectiveTaxRate(item.product, defaultTaxRate));

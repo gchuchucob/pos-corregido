@@ -3,7 +3,7 @@ import { Clock, Ban, Loader2, AlertTriangle, ShieldCheck, XOctagon } from 'lucid
 import { useAuth } from '../context/AuthContext';
 
 export const LoadingScreen: React.FC = () => (
-  <div className="min-h-dvh flex items-center justify-center bg-[#F8FAFC]" role="status">
+  <div className="min-h-dvh flex items-center justify-center bg-slate-50" role="status">
     <Loader2 className="w-6 h-6 text-sky-600 animate-spin" />
     <span className="sr-only">Cargando</span>
   </div>
@@ -48,7 +48,7 @@ export const AccessStatusPage: React.FC<{ status: 'pending' | 'disabled' | 'no_p
   }[status];
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[#F8FAFC] px-4">
+    <div className="min-h-dvh flex items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-6 text-center">
         <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">{content.icon}</div>
         <h1 className="text-lg font-bold text-slate-900">{content.title}</h1>

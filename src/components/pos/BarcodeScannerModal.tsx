@@ -52,8 +52,11 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
   const [torchSupported, setTorchSupported] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
-  const lastScannedRef = useRef<string>('');
-  const cooldownRef = useRef(false);
+  // Último código leído y cuándo se vio por última vez (para no sumarlo dos veces si sigue frente a la cámara).
+  const lastCodeRef = useRef<string>('');
+  const lastSeenRef = useRef<number>(0);
+  // Siempre apunta a la versión más reciente del manejador, sin reiniciar la cámara.
+  const handleScanRef = useRef<(code: string) => void>(() => {});
 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -85,6 +88,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
       });
     }
   }, [products, addToCart, storeProfile]);
+
+  handleScanRef.current = handleScanOrSubmit;
 
   const stopScanner = useCallback(async () => {
     const scanner = scannerRef.current;
@@ -129,11 +134,15 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
           aspectRatio: 1.5,
         },
         (decodedText) => {
-          if (cooldownRef.current || decodedText === lastScannedRef.current) return;
-          lastScannedRef.current = decodedText;
-          cooldownRef.current = true;
-          handleScanOrSubmit(decodedText);
-          setTimeout(() => { cooldownRef.current = false; }, 1500);
+          const now = Date.now();
+          // El mismo producto sigue en la lente: no lo vuelve a sumar.
+          if (decodedText === lastCodeRef.current && now - lastSeenRef.current < 800) {
+            lastSeenRef.current = now;
+            return;
+          }
+          lastCodeRef.current = decodedText;
+          lastSeenRef.current = now;
+          handleScanRef.current(decodedText);
         },
         () => {
           // Ignore scan failures (no code found in frame).
@@ -159,7 +168,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
       }
       setMode('manual');
     }
-  }, [stopScanner, handleScanOrSubmit]);
+  }, [stopScanner]);
 
   const toggleTorch = useCallback(async () => {
     const track = getVideoTrack(SCANNER_REGION_ID);
@@ -176,7 +185,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
     setFeedback(null);
     setQuery('');
     setCameraError(null);
-    lastScannedRef.current = '';
+    lastCodeRef.current = '';
+    lastSeenRef.current = 0;
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseRef.current();
@@ -337,7 +347,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
             />
             <button
               type="submit"
-              className="px-4 py-2 bg-[#0284C7] text-white font-semibold text-xs rounded-lg hover:bg-[#0369A1] transition-colors flex items-center gap-1"
+              className="px-4 py-2 bg-sky-600 text-white font-semibold text-xs rounded-lg hover:bg-sky-700 transition-colors flex items-center gap-1"
             >
               <span>Buscar</span>
               <ArrowRight className="w-3.5 h-3.5" />

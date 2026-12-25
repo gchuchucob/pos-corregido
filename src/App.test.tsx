@@ -31,6 +31,7 @@ describe('Inicio de sesión y cuentas', () => {
     fill('Nombre del negocio', OWNER.businessName);
     fill('Correo', OWNER.email);
     fill('Contraseña', OWNER.password);
+    fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Crear mi negocio' }));
     expect(await screen.findByText('Aún no hay productos')).toBeTruthy();
     expect(screen.getAllByText(OWNER.businessName).length).toBeGreaterThan(0);
@@ -56,6 +57,7 @@ describe('Inicio de sesión y cuentas', () => {
     fill('Código del negocio', joinCode.toLowerCase());
     fill('Correo', EMPLOYEE.email);
     fill('Contraseña', EMPLOYEE.password);
+    fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar acceso' }));
     expect(await screen.findByText('Esperando aprobación')).toBeTruthy();
 
@@ -77,6 +79,7 @@ describe('Inicio de sesión y cuentas', () => {
     fill('Código del negocio', 'ZZZZZZ');
     fill('Correo', EMPLOYEE.email);
     fill('Contraseña', EMPLOYEE.password);
+    fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar acceso' }));
     expect(await screen.findByText(/Ese código de negocio no existe/)).toBeTruthy();
   });

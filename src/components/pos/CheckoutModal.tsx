@@ -146,7 +146,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <Icon className={`w-5 h-5 ${isSelected ? 'text-[#0284C7]' : 'text-slate-500'}`} />
+                    <Icon className={`w-5 h-5 ${isSelected ? 'text-sky-600' : 'text-slate-500'}`} />
                     <span>{m.label}</span>
                   </button>
                 );
@@ -294,7 +294,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
             className={`flex-2 py-2.5 px-4 rounded-xl font-bold text-xs text-white flex items-center justify-center gap-2 transition-all shadow-md ${
               isProcessing || isCashInsufficient
                 ? 'bg-slate-400 cursor-not-allowed'
-                : 'bg-[#0284C7] hover:bg-[#0369A1] active:scale-[0.99] shadow-sky-500/20'
+                : 'bg-sky-600 hover:bg-sky-700 active:scale-[0.99] shadow-sky-500/20'
             }`}
           >
             {isProcessing ? (

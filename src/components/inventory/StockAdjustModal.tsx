@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Product } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { X, ArrowUpCircle, ArrowDownCircle, Check } from 'lucide-react';
+import { isBulk, formatQty, round2, round3 } from '../../lib/bulk';
 
 interface StockAdjustModalProps {
   product: Product | null;
@@ -10,34 +11,63 @@ interface StockAdjustModalProps {
 }
 
 export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({ product, isOpen, onClose }) => {
-  const { adjustStock } = useStore();
+  const { adjustStock, updateProduct, can } = useStore();
+  // El cajero solo registra devoluciones, caducidades o ajustes.
+  const fullAccess = can('manage_inventory');
+  const defaultReason = fullAccess ? 'Reabastecimiento de Proveedor' : 'Devolución de Cliente';
 
   // Kept as text so the field can be cleared and retyped (a numeric state
   // snapped an empty field back to 1, so typing "20" produced "120").
   const [deltaText, setDeltaText] = useState<string>('5');
   const [direction, setDirection] = useState<'add' | 'remove'>('add');
-  const [reason, setReason] = useState<string>('Reabastecimiento de Proveedor');
+  const [reason, setReason] = useState<string>(defaultReason);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Entrada por costal (solo granel, solo encargado o supervisor).
+  const [costal, setCostal] = useState(false);
+  const [sacks, setSacks] = useState<string>('1');
+  const [kgPerSack, setKgPerSack] = useState<string>('');
+  const [sackCost, setSackCost] = useState<string>('');
 
   // Fresh form for every product that is opened.
   useEffect(() => {
     if (!isOpen) return;
     setDeltaText('5');
     setDirection('add');
-    setReason('Reabastecimiento de Proveedor');
+    setReason(defaultReason);
     setErrorMsg(null);
+    setCostal(false);
+    setSacks('1');
+    setKgPerSack('');
+    setSackCost('');
   }, [isOpen, product?.id]);
 
   if (!isOpen || !product) return null;
 
-  const delta = Number(deltaText);
-  const isValidDelta = Number.isInteger(delta) && delta > 0;
+  const bulk = isBulk(product);
+  const isCostal = bulk && fullAccess && costal && direction === 'add' && reason === 'Reabastecimiento de Proveedor';
+  const sackCount = Number(sacks);
+  const sackKg = Number(kgPerSack);
+  const sackPrice = Number(sackCost);
+  const costalDelta = round3(sackCount * sackKg);
+  const costalValid = isCostal && sackCount > 0 && sackKg > 0 && sackPrice >= 0 && costalDelta > 0;
+  const costPerKg = costalValid ? (sackCount * sackPrice) / costalDelta : 0;
+  // Costo promedio ponderado: lo que ya había más lo que entra, entre el total de kilos.
+  const newAvgCost = costalValid
+    ? round2((product.stock * product.cost + costalDelta * costPerKg) / (product.stock + costalDelta))
+    : 0;
+
+  const delta = isCostal ? costalDelta : Number(deltaText);
+  const isValidDelta = isCostal
+    ? costalValid
+    : bulk
+      ? delta > 0 && round3(delta) === delta
+      : Number.isInteger(delta) && delta > 0;
   const exceedsStock = direction === 'remove' && isValidDelta && delta > product.stock;
 
   const handleAdjust = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValidDelta) {
-      setErrorMsg('Ingresa una cantidad entera mayor a 0.');
+      setErrorMsg(bulk ? 'Ingresa una cantidad mayor a 0 (hasta 3 decimales).' : 'Ingresa una cantidad entera mayor a 0.');
       return;
     }
     if (exceedsStock) {
@@ -48,6 +78,9 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({ product, isO
     if (!adjustStock(product.id, finalDelta, reason)) {
       setErrorMsg('No tienes permiso para ajustar el inventario.');
       return;
+    }
+    if (isCostal) {
+      updateProduct(product.id, { cost: newAvgCost });
     }
     onClose();
   };
@@ -99,24 +132,76 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({ product, isO
           </div>
 
           {/* Quantity Input */}
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              Cantidad a {direction === 'add' ? 'Ingresar' : 'Retirar'}
-            </label>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              max={direction === 'remove' ? product.stock : undefined}
-              required
-              value={deltaText}
-              onChange={(e) => {
-                setDeltaText(e.target.value);
-                setErrorMsg(null);
-              }}
-              className="w-full px-3 py-2 text-base font-bold border border-slate-300 rounded-lg text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500"
-            />
-          </div>
+          {bulk && fullAccess && direction === 'add' && reason === 'Reabastecimiento de Proveedor' && (
+            <button
+              type="button"
+              onClick={() => { setCostal(c => !c); setErrorMsg(null); }}
+              className="w-full py-2 px-3 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold"
+            >
+              {costal ? 'Volver a ingresar en kilos' : 'Registrar por costal (recomendado al surtir)'}
+            </button>
+          )}
+
+          {isCostal ? (
+            <div className="space-y-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-semibold text-slate-700 block mb-1">Costales comprados</span>
+                  <input
+                    type="number" min="1" step="1" value={sacks}
+                    onChange={(e) => { setSacks(e.target.value); setErrorMsg(null); }}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-semibold text-slate-700 block mb-1">Kilos por costal</span>
+                  <input
+                    type="number" min="0" step="0.001" value={kgPerSack} placeholder="Ej. 25"
+                    onChange={(e) => { setKgPerSack(e.target.value); setErrorMsg(null); }}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+                  />
+                </label>
+              </div>
+              <label className="block">
+                <span className="text-xs font-semibold text-slate-700 block mb-1">Costo por costal ($)</span>
+                <input
+                  type="number" min="0" step="0.01" value={sackCost} placeholder="Ej. 900"
+                  onChange={(e) => { setSackCost(e.target.value); setErrorMsg(null); }}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
+                />
+              </label>
+              <p className="text-xs text-slate-600">
+                {costalValid ? (
+                  <>
+                    Entran <strong>{formatQty(costalDelta, product.unit)}</strong>. Costo por {product.unit === 'lt' ? 'litro' : 'kilo'}:{' '}
+                    <strong>${costPerKg.toFixed(2)}</strong>. Costo promedio nuevo: <strong>${newAvgCost.toFixed(2)}</strong>.
+                  </>
+                ) : (
+                  'Completa costales, kilos por costal y costo para ver el costo por kilo.'
+                )}
+              </p>
+            </div>
+          ) : (
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">
+                Cantidad a {direction === 'add' ? 'Ingresar' : 'Retirar'}
+                {bulk ? ` (${product.unit === 'lt' ? 'litros' : 'kilos'})` : ''}
+              </label>
+              <input
+                type="number"
+                min={bulk ? '0.001' : '1'}
+                step={bulk ? '0.001' : '1'}
+                max={direction === 'remove' ? product.stock : undefined}
+                required
+                value={deltaText}
+                onChange={(e) => {
+                  setDeltaText(e.target.value);
+                  setErrorMsg(null);
+                }}
+                className="w-full px-3 py-2 text-base font-bold border border-slate-300 rounded-lg text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
+          )}
 
           {/* Reason Selection */}
           <div>
@@ -128,11 +213,11 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({ product, isO
               onChange={(e) => setReason(e.target.value)}
               className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
             >
-              <option value="Reabastecimiento de Proveedor">Reabastecimiento de Proveedor</option>
+              {fullAccess && <option value="Reabastecimiento de Proveedor">Reabastecimiento de Proveedor</option>}
               <option value="Devolución de Cliente">Devolución de Cliente</option>
               <option value="Merma o Caducidad">Merma o Caducidad</option>
               <option value="Ajuste por Auditoría Física">Ajuste por Auditoría Física</option>
-              <option value="Uso Interno / Muestra">Uso Interno / Muestra</option>
+              {fullAccess && <option value="Uso Interno / Muestra">Uso Interno / Muestra</option>}
             </select>
           </div>
 
@@ -159,7 +244,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({ product, isO
             <button
               type="submit"
               disabled={!isValidDelta || exceedsStock}
-              className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-1.5 text-xs bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold rounded-lg flex items-center gap-1.5 shadow-sm"
+              className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-1.5 text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg flex items-center gap-1.5 shadow-sm"
             >
               <Check className="w-4 h-4" />
               <span>Confirmar Ajuste</span>

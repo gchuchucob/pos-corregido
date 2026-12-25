@@ -45,6 +45,8 @@ import { Backend, CollectionName, WriteOp } from './types';
 export function createFirebaseBackend(options: FirebaseOptions): Backend {
   const app = initializeApp(options);
   const auth = getAuth(app);
+  // Correos de Firebase (restablecer contraseña) en español.
+  auth.languageCode = 'es';
   const db = initializeFirestore(app, {
     ignoreUndefinedProperties: true,
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
@@ -77,7 +79,8 @@ export function createFirebaseBackend(options: FirebaseOptions): Backend {
     },
 
     async resetPassword(email) {
-      await sendPasswordResetEmail(auth, email.trim());
+      // El enlace del correo vuelve a la app, no a la página genérica de Firebase.
+      await sendPasswordResetEmail(auth, email.trim(), { url: `${window.location.origin}/` });
     },
 
     async registerOwner({ name, email, password, businessName, businessType }) {

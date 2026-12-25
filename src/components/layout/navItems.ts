@@ -1,4 +1,4 @@
-import { ShoppingBag, Boxes, Receipt, Users, BarChart3, Settings, UsersRound, ShieldCheck, LucideIcon } from 'lucide-react';
+import { ShoppingBag, Boxes, Receipt, Users, BarChart3, Settings, UsersRound, LucideIcon } from 'lucide-react';
 import { Permission } from '../../lib/permissions';
 
 export interface NavItem {
@@ -18,5 +18,4 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/analytics', label: 'Reportes', shortLabel: 'Reportes', icon: BarChart3, requires: 'view_reports' },
   { to: '/team', label: 'Equipo', shortLabel: 'Equipo', icon: UsersRound, requires: 'manage_team' },
   { to: '/settings', label: 'Configuración', shortLabel: 'Ajustes', icon: Settings, requires: 'manage_settings' },
-  { to: '/admin', label: 'Admin Plataforma', shortLabel: 'Admin', icon: ShieldCheck, requires: 'manage_settings' },
 ];

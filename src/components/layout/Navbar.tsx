@@ -32,7 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenBarcodeModal }) => {
     <>
       <header className="h-14 md:h-16 bg-white border-b border-slate-200 px-3 md:px-6 flex items-center justify-between gap-2 shrink-0 select-none">
         <div className="flex items-center gap-2.5 min-w-0">
-          <img src="/logo.svg" alt="ALTA PINTA" className="w-9 h-9 rounded-lg bg-blue-900 p-1 shrink-0 object-contain" />
+          <img src="/logo.png" alt="Punto de Venta Cano" className="w-9 h-9 rounded-lg bg-blue-900 p-1 shrink-0 object-contain" />
           <div className="min-w-0">
             <h1 className="font-semibold text-slate-900 text-sm md:text-base leading-tight truncate">
               {storeProfile.storeName || 'Mi negocio'}

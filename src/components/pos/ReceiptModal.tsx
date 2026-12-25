@@ -1,4 +1,5 @@
 import React from 'react';
+import { isBulk, formatQty } from '../../lib/bulk';
 import { Transaction } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { computeLine } from '../../lib/cartMath';
@@ -43,7 +44,7 @@ FECHA: ${new Date(transaction.timestamp).toLocaleString()}
 CAJERO: ${transaction.cashierName}
 CLIENTE: ${transaction.customerName || 'Público general'}
 ----------------------------------------
-${transaction.items.map(i => `${i.quantity}x ${i.product.name.slice(0, 20)}${i.discountPercentage > 0 ? ` (-${i.discountPercentage}%)` : ''} - ${storeProfile.currencySymbol}${lineTotal(i).toFixed(2)}`).join('\n')}
+${transaction.items.map(i => `${isBulk(i.product) ? formatQty(i.quantity, i.product.unit) : `${i.quantity}x`} ${i.product.name.slice(0, 20)}${i.discountPercentage > 0 ? ` (-${i.discountPercentage}%)` : ''} - ${storeProfile.currencySymbol}${lineTotal(i).toFixed(2)}`).join('\n')}
 ----------------------------------------
 SUBTOTAL: ${storeProfile.currencySymbol}${transaction.subtotal.toFixed(2)}
 DESCUENTOS: -${storeProfile.currencySymbol}${transaction.discount.toFixed(2)}
@@ -125,7 +126,7 @@ ${storeProfile.receiptFooter}
               {transaction.items.map((item, idx) => (
                 <div key={idx} className="flex justify-between text-[11px] leading-tight">
                   <div className="pr-2">
-                    <span className="font-bold">{item.quantity}x</span> {item.product.name}
+                    <span className="font-bold">{isBulk(item.product) ? formatQty(item.quantity, item.product.unit) : `${item.quantity}x`}</span> {item.product.name}
                     {item.discountPercentage > 0 && (
                       <span className="text-[10px] text-amber-700 block">(-{item.discountPercentage}%)</span>
                     )}
@@ -228,7 +229,7 @@ ${storeProfile.receiptFooter}
           </button>
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 px-3 rounded-xl bg-[#0284C7] text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-[#0369A1] transition-colors shadow-sm"
+            className="flex-1 py-2.5 px-3 rounded-xl bg-sky-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-sky-700 transition-colors shadow-sm"
           >
             <span>Nueva Venta</span>
           </button>

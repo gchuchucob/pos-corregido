@@ -77,12 +77,12 @@ export const CustomersPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 md:p-6 space-y-6">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-slate-50 p-4 md:p-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#0284C7]" />
+            <Users className="w-6 h-6 text-sky-600" />
             Directorio de Clientes & Fidelización
           </h2>
           <p className="text-xs md:text-sm text-slate-500 mt-0.5">
@@ -92,7 +92,7 @@ export const CustomersPage: React.FC = () => {
 
         <button
           onClick={openAddModal}
-          className="px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm self-start sm:self-auto"
+          className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm self-start sm:self-auto"
         >
           <UserPlus className="w-4 h-4" />
           <span>Nuevo Cliente</span>
@@ -281,7 +281,7 @@ export const CustomersPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold rounded-lg shadow-sm"
+                  className="px-4 py-1.5 text-xs bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-lg shadow-sm"
                 >
                   Guardar
                 </button>

@@ -18,6 +18,8 @@ export interface CartItem {
   product: Product;
   quantity: number;
   discountPercentage: number;
+  /** Importe fijo de la línea (venta por monto, p. ej. "$20 de frijol"). Si no existe, es cantidad × precio. */
+  amountOverride?: number;
   customPrice?: number;
   notes?: string;
 }

@@ -31,7 +31,7 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
-    await setDoc(doc(db, 'businesses', BIZ), { name: 'Tienda', ownerId: 'owner', joinCode: CODE, profile: {} });
+    await setDoc(doc(db, 'businesses', BIZ), { name: 'Tienda', ownerId: 'owner', joinCode: CODE, profile: {}, platformStatus: 'approved' });
     await setDoc(doc(db, 'joinCodes', CODE), { businessId: BIZ, businessName: 'Tienda' });
     await setDoc(doc(db, 'users', 'owner'), profile('owner', 'owner', 'active'));
     await setDoc(doc(db, 'users', 'sup'), profile('sup', 'supervisor', 'active'));
@@ -48,7 +48,7 @@ describe('registro', () => {
   it('un encargado crea negocio, código y perfil en un solo lote', async () => {
     const db = as('new-owner');
     const batch = writeBatch(db);
-    batch.set(doc(db, 'businesses', 'biz-2'), { name: 'Nueva', ownerId: 'new-owner', joinCode: 'XYZ789', profile: {} });
+    batch.set(doc(db, 'businesses', 'biz-2'), { name: 'Nueva', ownerId: 'new-owner', joinCode: 'XYZ789', profile: {}, platformStatus: 'pending_review' });
     batch.set(doc(db, 'joinCodes', 'XYZ789'), { businessId: 'biz-2', businessName: 'Nueva' });
     batch.set(doc(db, 'users', 'new-owner'), { ...profile('new-owner', 'owner', 'active'), businessId: 'biz-2' });
     await assertSucceeds(batch.commit());
@@ -98,10 +98,36 @@ describe('datos del negocio', () => {
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'businesses', BIZ)));
   });
 
+  it('el negocio nuevo nace pendiente: nadie lo crea ya aprobado', async () => {
+    const db = as('new-owner');
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'businesses', 'biz-3'), { name: 'Sin revisar', ownerId: 'new-owner', joinCode: 'AAA111', profile: {}, platformStatus: 'approved' });
+    batch.set(doc(db, 'joinCodes', 'AAA111'), { businessId: 'biz-3', businessName: 'Sin revisar' });
+    batch.set(doc(db, 'users', 'new-owner'), { ...profile('new-owner', 'owner', 'active'), businessId: 'biz-3' });
+    await assertFails(batch.commit());
+  });
+
+  it('un negocio pendiente o rechazado no deja operar aunque el perfil esté activo', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'businesses', BIZ), { name: 'Tienda', ownerId: 'owner', joinCode: CODE, profile: {}, platformStatus: 'pending_review' });
+    });
+    await assertFails(getDoc(doc(as('cashier'), 'businesses', BIZ, 'products', 'p1')));
+    await assertFails(setDoc(doc(as('cashier'), 'businesses', BIZ, 'transactions', 't9'), { cashierId: 'cashier', status: 'completed', total: 1 }));
+  });
+
+  it('un cajero no puede poner stock negativo ni texto', async () => {
+    await assertFails(updateDoc(doc(as('cashier'), 'businesses', BIZ, 'products', 'p1'), { stock: -3 }));
+    await assertFails(updateDoc(doc(as('cashier'), 'businesses', BIZ, 'products', 'p1'), { stock: 'mil' }));
+  });
+
   it('un cajero vende: mueve stock y registra su venta', async () => {
     const db = as('cashier');
     await assertSucceeds(updateDoc(doc(db, 'businesses', BIZ, 'products', 'p1'), { stock: 4 }));
     await assertSucceeds(setDoc(doc(db, 'businesses', BIZ, 'transactions', 't2'), { cashierId: 'cashier', status: 'completed', total: 10 }));
+  });
+
+  it('un cajero da de alta artículos nuevos', async () => {
+    await assertSucceeds(setDoc(doc(as('cashier'), 'businesses', BIZ, 'products', 'nuevo1'), { name: 'Nuevo', price: 5, stock: 2 }));
   });
 
   it('un cajero no cambia precios, no borra productos ni anula ventas', async () => {

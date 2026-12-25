@@ -60,7 +60,7 @@ export const TeamPage: React.FC = () => {
   const others = members.filter(m => m.status !== 'pending');
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 md:p-6">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-slate-50 p-4 md:p-6">
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
           <h2 className="text-xl md:text-2xl font-bold text-slate-900 flex items-center gap-2">

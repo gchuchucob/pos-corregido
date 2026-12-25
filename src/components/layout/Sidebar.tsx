@@ -15,7 +15,7 @@ export const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="hidden md:flex w-56 lg:w-60 bg-[#1E3A8A] text-slate-100 flex-col shrink-0 select-none">
+    <aside className="hidden md:flex w-56 lg:w-60 bg-blue-900 text-slate-100 flex-col shrink-0 select-none">
       <nav className="py-4 space-y-1 px-3" aria-label="Menú principal">
         {NAV_ITEMS.filter(item => !item.requires || can(item.requires)).map(item => {
           const Icon = item.icon;
@@ -27,7 +27,7 @@ export const Sidebar: React.FC = () => {
               end={item.to === '/'}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  isActive ? 'bg-[#0284C7] text-white font-semibold' : 'text-blue-100 hover:bg-blue-800/60 hover:text-white'
+                  isActive ? 'bg-sky-600 text-white font-semibold' : 'text-blue-100 hover:bg-blue-800/60 hover:text-white'
                 }`
               }
             >

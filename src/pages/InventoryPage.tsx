@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { isBulk, formatQty } from '../lib/bulk';
 import { useStore } from '../context/StoreContext';
 import { initials } from '../lib/format';
 import { Product } from '../types';
@@ -22,6 +23,8 @@ import {
 export const InventoryPage: React.FC = () => {
   const { products, deleteProduct, storeProfile, can } = useStore();
   const canManage = can('manage_inventory');
+  const canAdjust = can('adjust_stock');
+  const canCreate = can('create_product');
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -104,12 +107,12 @@ export const InventoryPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 md:p-6 space-y-6">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-slate-50 p-4 md:p-6 space-y-6">
       {/* Top Banner & KPI Cards */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Boxes className="w-6 h-6 text-[#0284C7]" />
+            <Boxes className="w-6 h-6 text-sky-600" />
             Control de Inventario & Almacén
           </h2>
           <p className="text-xs md:text-sm text-slate-500 mt-0.5">
@@ -126,13 +129,17 @@ export const InventoryPage: React.FC = () => {
             <span>Exportar CSV</span>
           </button>
           <button
-            onClick={() => guard(() => {
+            onClick={() => {
+              if (!canCreate) {
+                alert(PERMISSION_DENIED_MESSAGE.create_product);
+                return;
+              }
               setEditingProduct(null);
               setIsFormModalOpen(true);
-            })}
-            disabled={!canManage}
-            title={canManage ? undefined : PERMISSION_DENIED_MESSAGE.manage_inventory}
-            className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
+            }}
+            disabled={!canCreate}
+            title={canCreate ? undefined : PERMISSION_DENIED_MESSAGE.create_product}
+            className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Nuevo Artículo</span>
@@ -205,7 +212,7 @@ export const InventoryPage: React.FC = () => {
           />
         </div>
 
-        {!canManage && (
+        {!canAdjust && (
           <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
             Modo consulta: {PERMISSION_DENIED_MESSAGE.manage_inventory}
           </div>
@@ -354,22 +361,29 @@ export const InventoryPage: React.FC = () => {
                       {/* Price */}
                       <td className="py-3 px-3 font-semibold text-slate-900 tabular-nums">
                         {storeProfile.currencySymbol}{p.price.toFixed(2)}
+                        {isBulk(p) && <span className="text-[10px] text-slate-500 font-normal"> /{p.unit === 'lt' ? 'L' : 'kg'}</span>}
+                        {isBulk(p) && p.price > 0 && (
+                          <div className={`text-[10px] font-semibold ${p.price - p.cost >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                            Ganancia {storeProfile.currencySymbol}{(p.price - p.cost).toFixed(2)} ({Math.round(((p.price - p.cost) / p.price) * 100)}%)
+                          </div>
+                        )}
                       </td>
 
                       {/* Cost */}
                       <td className="py-3 px-3 text-slate-500 tabular-nums">
                         {storeProfile.currencySymbol}{p.cost.toFixed(2)}
+                        {isBulk(p) && <span className="text-[10px] text-slate-400"> /{p.unit === 'lt' ? 'L' : 'kg'}</span>}
                       </td>
 
                       {/* Stock Stepper */}
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-slate-900 tabular-nums text-sm">
-                            {p.stock}
+                            {formatQty(p.stock, p.unit)}
                           </span>
                           <button
-                            onClick={() => guard(() => setAdjustingProduct(p))}
-                            disabled={!canManage}
+                            onClick={() => canAdjust ? setAdjustingProduct(p) : alert(PERMISSION_DENIED_MESSAGE.adjust_stock)}
+                            disabled={!canAdjust}
                             className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-sky-800 text-[10px] font-bold border border-slate-200"
                             title="Ajuste rápido de existencias"
                           >
@@ -397,7 +411,7 @@ export const InventoryPage: React.FC = () => {
 
                       {/* Actions */}
                       <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center justify-end gap-1">{canManage && (<>
                           <button
                             onClick={() => guard(() => {
                               setEditingProduct(p);
@@ -411,7 +425,7 @@ export const InventoryPage: React.FC = () => {
                           </button>
                           <button
                             onClick={() => guard(() => {
-                              if (window.confirm(`¿Seguro que deseas eliminar "${p.name}"? Esta acción no se puede deshacer.`)) {
+                              if (window.confirm(`¿Eliminar "${p.name}" del catálogo?\n\nYa no aparecerá en ventas y no se puede deshacer. Si solo hay que bajar existencias, usa el ajuste de stock.`)) {
                                 deleteProduct(p.id);
                               }
                             })}
@@ -420,9 +434,7 @@ export const InventoryPage: React.FC = () => {
                             title="Eliminar producto"
                           >
                             <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
+                          </button></>)}</div></td>
                     </tr>
                   );
                 })

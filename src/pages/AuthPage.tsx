@@ -28,6 +28,7 @@ export const AuthPage: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [businessType, setBusinessType] = useState('');
@@ -60,6 +61,10 @@ export const AuthPage: React.FC = () => {
     const problem = validate();
     if (problem) {
       setError(problem);
+      return;
+    }
+    if (mode === 'register' && !acceptedLegal) {
+      setError('Acepta el aviso de privacidad y los términos para crear tu cuenta.');
       return;
     }
     setBusy(true);
@@ -95,11 +100,11 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F8FAFC] flex flex-col items-center justify-center px-4 py-8">
+    <div className="min-h-dvh bg-slate-50 flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center mb-6">
-          <img src="/logo.svg" alt="ALTA PINTA" className="w-20 h-20 rounded-2xl bg-blue-900 p-2 mb-3 object-contain" />
-          <h1 className="text-xl font-bold text-slate-900">ALTA PINTA</h1>
+          <img src="/logo.png" alt="Punto de Venta Cano" className="w-20 h-20 rounded-2xl bg-blue-900 p-2 mb-3 object-contain" />
+          <h1 className="text-xl font-bold text-slate-900">Punto de Venta Cano</h1>
           <p className="text-sm text-slate-500 mt-1">Punto de venta, inventario y clientes de tu negocio</p>
         </div>
 
@@ -259,6 +264,23 @@ export const AuthPage: React.FC = () => {
               </p>
             )}
 
+            {mode === 'register' && (
+              <label className="flex items-start gap-2 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={acceptedLegal}
+                  onChange={e => setAcceptedLegal(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                />
+                <span>
+                  Acepto el{' '}
+                  <a href="/aviso-de-privacidad" target="_blank" rel="noreferrer" className="text-sky-700 underline">aviso de privacidad</a>
+                  {' '}y los{' '}
+                  <a href="/terminos" target="_blank" rel="noreferrer" className="text-sky-700 underline">términos de servicio</a>.
+                </span>
+              </label>
+            )}
+
             <button
               type="submit"
               disabled={busy}
@@ -275,6 +297,12 @@ export const AuthPage: React.FC = () => {
             )}
           </form>
         </div>
+
+        <p className="mt-6 text-xs text-center text-slate-500">
+          <a href="/aviso-de-privacidad" target="_blank" rel="noreferrer" className="hover:underline">Aviso de privacidad</a>
+          {' · '}
+          <a href="/terminos" target="_blank" rel="noreferrer" className="hover:underline">Términos de servicio</a>
+        </p>
 
         {backend.mode === 'local' && (
           <p className="mt-4 text-xs text-center text-amber-700">

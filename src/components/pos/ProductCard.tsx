@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Product } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { initials } from '../../lib/format';
 import { Plus, AlertCircle, Check } from 'lucide-react';
+import { BulkSaleModal } from './BulkSaleModal';
+import { isBulk, formatQty } from '../../lib/bulk';
 
 interface ProductCardProps {
   product: Product;
@@ -10,6 +12,7 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { addToCart, storeProfile, cart } = useStore();
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const cartItem = cart.find(ci => ci.product.id === product.id);
   const isOutOfStock = product.stock <= 0;
@@ -18,9 +21,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const isDisabled = isOutOfStock || isAtStockLimit;
 
   return (
+    <>
     <div
       onClick={() => {
-        if (!isDisabled) {
+        if (isDisabled) return;
+        if (isBulk(product)) {
+          setBulkOpen(true);
+        } else {
           addToCart(product);
         }
       }}
@@ -61,7 +68,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {cartItem && (
           <div className="absolute bottom-2 right-2 bg-blue-900 text-white font-bold text-xs px-2 py-0.5 rounded-full shadow-md flex items-center gap-1">
             <Check className="w-3 h-3 text-sky-400" />
-            {cartItem.quantity} en carrito
+            {formatQty(cartItem.quantity, product.unit)} en carrito
           </div>
         )}
       </div>
@@ -90,6 +97,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             <span className="font-bold text-base text-slate-900 tabular-nums">
               {product.price.toFixed(2)}
             </span>
+            {isBulk(product) && (
+              <span className="text-[11px] text-slate-500 ml-0.5">/{product.unit === 'lt' ? 'L' : 'kg'}</span>
+            )}
           </div>
 
           <button
@@ -98,7 +108,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
               isDisabled
                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                : 'bg-sky-50 text-sky-700 hover:bg-[#0284C7] hover:text-white'
+                : 'bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white'
             }`}
             title="Agregar al carrito"
           >
@@ -107,5 +117,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         </div>
       </div>
     </div>
+    {isBulk(product) && (
+      <BulkSaleModal product={product} isOpen={bulkOpen} onClose={() => setBulkOpen(false)} />
+    )}
+    </>
   );
 };

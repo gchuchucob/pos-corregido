@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { LegalPage } from './pages/LegalPage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { Backend } from './services/backend';
@@ -40,7 +41,7 @@ function PosShell() {
   }, []);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#F8FAFC] text-slate-800 antialiased">
+    <div className="flex h-dvh w-full overflow-hidden bg-slate-50 text-slate-800 antialiased">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Navbar onOpenBarcodeModal={() => setIsBarcodeModalOpen(true)} />
@@ -67,6 +68,10 @@ function PosShell() {
 
 function Gate() {
   const { status, business } = useAuth();
+  const { pathname } = useLocation();
+  // Los textos legales son públicos: se ven con o sin sesión.
+  if (pathname === '/aviso-de-privacidad') return <LegalPage kind="privacy" />;
+  if (pathname === '/terminos') return <LegalPage kind="terms" />;
   switch (status) {
     case 'loading':
       return <LoadingScreen />;

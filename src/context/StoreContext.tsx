@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { Product, CartItem, Transaction, Customer, StoreProfile, PaymentMethod, Role } from '../types';
 import { computeCartTotals, CartTotals } from '../lib/cartMath';
 import { findStockShortages, sumQuantitiesById } from '../lib/inventory';
+import { round3 } from '../lib/bulk';
 import { hasPermission, Permission } from '../lib/permissions';
 import { createId, createOrderNumber } from '../lib/storage';
 import { EMPTY_STORE_PROFILE } from '../lib/defaults';
@@ -33,7 +34,8 @@ interface StoreContextType {
   syncError: string | null;
   dismissSyncError: () => void;
 
-  addToCart: (product: Product, quantity?: number) => AddToCartResult;
+  /** chargedAmount: importe fijo de la línea (venta por monto). Sin él, cantidad × precio. */
+  addToCart: (product: Product, quantity?: number, chargedAmount?: number) => AddToCartResult;
   updateCartItemQty: (productId: string, quantity: number) => void;
   updateCartItemDiscount: (productId: string, discountPercentage: number) => void;
   removeFromCart: (productId: string) => void;
@@ -45,8 +47,10 @@ interface StoreContextType {
 
   // Devuelven false cuando el rol actual no tiene permiso.
   addProduct: (product: Omit<Product, 'id'>) => boolean;
+  importProducts: (products: Omit<Product, 'id'>[]) => boolean;
   updateProduct: (id: string, updates: Partial<Product>) => boolean;
   deleteProduct: (id: string) => boolean;
+  deleteProducts: (ids: string[]) => boolean;
   adjustStock: (id: string, quantityDelta: number, reason: string) => boolean;
 
   addCustomer: (customer: Omit<Customer, 'id' | 'loyaltyPoints' | 'totalSpent'>) => Customer;
@@ -150,13 +154,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [cart, storeProfile.defaultTaxRate]
   );
 
-  const addToCart = useCallback((product: Product, quantity = 1): AddToCartResult => {
+  const addToCart = useCallback((product: Product, quantity = 1, chargedAmount?: number): AddToCartResult => {
     const live = products.find(p => p.id === product.id);
     if (!live || live.stock <= 0) {
       return { added: false, message: `"${product.name}" está agotado.` };
     }
     const inCart = cart.find(item => item.product.id === live.id)?.quantity ?? 0;
-    if (inCart + quantity > live.stock) {
+    if (round3(inCart + quantity) > live.stock) {
       return {
         added: false,
         message: `Solo hay ${live.stock} ${live.unit} de "${live.name}" y ya tienes ${inCart} en el ticket.`,
@@ -165,13 +169,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setCart(prev => {
       const existing = prev.find(item => item.product.id === live.id);
       if (existing) {
+        // Importe de la línea antes y después: si alguna parte fue por monto, la línea se conserva en importe exacto.
+        const prevBase = existing.amountOverride ?? existing.quantity * live.price;
+        const addBase = chargedAmount ?? quantity * live.price;
+        const keepsAmount = existing.amountOverride !== undefined || chargedAmount !== undefined;
         return prev.map(item =>
           item.product.id === live.id
-            ? { ...item, product: live, quantity: Math.min(item.quantity + quantity, live.stock) }
+            ? {
+                ...item,
+                product: live,
+                quantity: round3(item.quantity + quantity),
+                amountOverride: keepsAmount ? round2(prevBase + addBase) : undefined,
+              }
             : item
         );
       }
-      return [...prev, { product: live, quantity, discountPercentage: 0 }];
+      return [...prev, { product: live, quantity, discountPercentage: 0, amountOverride: chargedAmount !== undefined ? round2(chargedAmount) : undefined }];
     });
     return { added: true };
   }, [products, cart]);
@@ -182,16 +195,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return;
     }
     const liveStock = products.find(p => p.id === productId)?.stock ?? 0;
-    const capped = Math.min(quantity, liveStock);
-    setCart(prev => prev.map(item => (item.product.id === productId ? { ...item, quantity: capped } : item)));
+    const capped = round3(Math.min(quantity, liveStock));
+    // Cambiar la cantidad a mano recalcula el importe: cantidad × precio.
+    setCart(prev => prev.map(item => (item.product.id === productId ? { ...item, quantity: capped, amountOverride: undefined } : item)));
   }, [products]);
 
   const updateCartItemDiscount = useCallback((productId: string, discountPercentage: number) => {
+    if (!can('apply_discount')) return;
     const safePct = Number.isFinite(discountPercentage) ? Math.max(0, Math.min(100, discountPercentage)) : 0;
     setCart(prev =>
       prev.map(item => (item.product.id === productId ? { ...item, discountPercentage: safePct } : item))
     );
-  }, []);
+  }, [can]);
 
   const removeFromCart = useCallback((productId: string) => {
     setCart(prev => prev.filter(item => item.product.id !== productId));
@@ -285,9 +300,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [can, transactions, products, customers, commit]);
 
   const addProduct = useCallback((productData: Omit<Product, 'id'>): boolean => {
-    if (!can('manage_inventory')) return false;
+    if (!can('create_product')) return false;
     const id = createId('prod');
     commit([{ kind: 'set', col: 'products', id, data: { ...productData, id } }]);
+    return true;
+  }, [can, commit]);
+
+  const importProducts = useCallback((items: Omit<Product, 'id'>[]): boolean => {
+    if (!can('manage_inventory')) return false;
+    // Lotes de 400: Firestore admite hasta 500 operaciones por escritura.
+    for (let i = 0; i < items.length; i += 400) {
+      commit(items.slice(i, i + 400).map(data => {
+        const id = createId('prod');
+        return { kind: 'set' as const, col: 'products' as const, id, data: { ...data, id } };
+      }));
+    }
     return true;
   }, [can, commit]);
 
@@ -298,6 +325,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return true;
   }, [can, commit]);
 
+  const deleteProducts = useCallback((ids: string[]): boolean => {
+    if (!can('manage_inventory')) return false;
+    for (let i = 0; i < ids.length; i += 400) {
+      commit(ids.slice(i, i + 400).map(id => ({ kind: 'delete' as const, col: 'products' as const, id })));
+    }
+    return true;
+  }, [can, commit]);
+
   const deleteProduct = useCallback((id: string): boolean => {
     if (!can('manage_inventory')) return false;
     commit([{ kind: 'delete', col: 'products', id }]);
@@ -305,12 +340,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [can, commit]);
 
   const adjustStock = useCallback((id: string, quantityDelta: number, _reason: string): boolean => {
-    if (!can('manage_inventory') || !Number.isFinite(quantityDelta)) return false;
+    if (!can('adjust_stock') || !Number.isFinite(quantityDelta)) return false;
     const current = products.find(p => p.id === id);
     if (!current) return false;
     // Nunca por debajo de cero.
     const delta = Math.max(quantityDelta, -current.stock);
-    commit([{ kind: 'increment', col: 'products', id, fields: { stock: delta } }]);
+    commit([{ kind: 'increment', col: 'products', id, fields: { stock: round3(delta) } }]);
     return true;
   }, [can, products, commit]);
 
@@ -353,8 +388,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         processSale,
         voidTransaction,
         addProduct,
+        importProducts,
         updateProduct,
         deleteProduct,
+        deleteProducts,
         adjustStock,
         addCustomer,
         updateCustomer,

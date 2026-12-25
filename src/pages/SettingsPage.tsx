@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Settings, Save, CheckCircle2 } from 'lucide-react';
+import { Settings, Save, CheckCircle2, Palette, Check, Sun, Moon } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { PERMISSION_DENIED_MESSAGE } from '../lib/permissions';
 import { StoreProfile } from '../types';
+import { MODES, THEMES, getSavedMode, getSavedThemeId, saveMode, saveTheme, type Mode } from '../lib/theme';
 
 const inputClass =
   'w-full px-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-500';
@@ -20,6 +21,8 @@ export const SettingsPage: React.FC = () => {
   const [form, setForm] = useState<FormState>(() => toForm(storeProfile));
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [themeId, setThemeId] = useState(getSavedThemeId);
+  const [mode, setMode] = useState<Mode>(getSavedMode);
 
   // Si otro equipo cambia el perfil, el formulario muestra lo guardado.
   useEffect(() => setForm(toForm(storeProfile)), [storeProfile]);
@@ -65,7 +68,7 @@ export const SettingsPage: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 md:p-6">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-slate-50 p-4 md:p-6">
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto space-y-6" noValidate>
         <div>
           <h2 className="text-xl md:text-2xl font-bold text-slate-900 flex items-center gap-2">
@@ -83,6 +86,65 @@ export const SettingsPage: React.FC = () => {
             {field('taxNumber', 'Número de identificación fiscal (opcional)')}
             {field('phone', 'Teléfono', { type: 'tel', inputMode: 'tel' })}
             <div className="sm:col-span-2">{field('address', 'Dirección')}</div>
+          </div>
+        </section>
+
+        <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <Palette className="w-4 h-4 text-slate-500" />
+              Color del sistema
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">Cambia botones, encabezados, iconos y el logo. Se guarda en este equipo.</p>
+          </div>
+          <div role="radiogroup" aria-label="Modo de pantalla" className="inline-flex p-1 rounded-lg bg-slate-100">
+            {MODES.map(m => {
+              const selected = m.id === mode;
+              const Icon = m.id === 'claro' ? Sun : Moon;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    saveMode(m.id);
+                    setMode(m.id);
+                  }}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                    selected ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+          <div role="radiogroup" aria-label="Color del sistema" className="flex flex-wrap gap-3">
+            {THEMES.map(theme => {
+              const selected = theme.id === themeId;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    saveTheme(theme.id);
+                    setThemeId(theme.id);
+                  }}
+                  className={`flex items-center gap-2 pl-2 pr-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                    selected ? 'border-slate-900 ring-2 ring-slate-900/10 text-slate-900' : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full flex items-center justify-center" style={{ backgroundColor: theme.swatch }}>
+                    {selected && <Check className="w-3.5 h-3.5 text-white" />}
+                  </span>
+                  {theme.label}
+                </button>
+              );
+            })}
           </div>
         </section>
 

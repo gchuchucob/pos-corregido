@@ -84,7 +84,7 @@ export const PosPage: React.FC<PosPageProps> = ({ onOpenBarcodeModal }) => {
   };
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden bg-[#F8FAFC]">
+    <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden bg-slate-50">
       {/* LEFT 60%: Product Catalog Grid & Filtering */}
       <div className="flex-1 min-h-0 lg:w-[60%] flex flex-col overflow-hidden lg:border-r border-slate-200">
         {/* Top Control Bar: Search & Filters */}
