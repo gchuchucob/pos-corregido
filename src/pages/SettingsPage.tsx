@@ -151,7 +151,7 @@ export const SettingsPage: React.FC = () => {
         <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-4">
           <h3 className="text-sm font-semibold text-slate-900">Moneda e impuestos</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {field('currency', 'Moneda (código)', { placeholder: 'USD', maxLength: 3 })}
+            {field('currency', 'Moneda (código)', { placeholder: 'MXN', maxLength: 3 })}
             {field('currencySymbol', 'Símbolo', { maxLength: 4 })}
             <div className="col-span-2 sm:col-span-1">
               {field('taxPercent', 'Impuesto por defecto (%)', { type: 'number', inputMode: 'decimal', min: 0, max: 100, step: '0.01' })}

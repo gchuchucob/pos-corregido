@@ -8,7 +8,7 @@ export function createStoreProfile(storeName: string): StoreProfile {
     taxNumber: '',
     address: '',
     phone: '',
-    currency: 'USD',
+    currency: 'MXN',
     currencySymbol: '$',
     receiptFooter: 'Gracias por su compra',
     defaultTaxRate: 0,

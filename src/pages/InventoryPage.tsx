@@ -25,6 +25,7 @@ export const InventoryPage: React.FC = () => {
   const canManage = can('manage_inventory');
   const canAdjust = can('adjust_stock');
   const canCreate = can('create_product');
+  const canViewProfits = can('view_profits');
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -99,9 +100,9 @@ export const InventoryPage: React.FC = () => {
   };
 
   const handleExportCSV = () => {
-    const headers = ['ID', 'Nombre', 'SKU', 'Codigo_Barras', 'Categoria', 'Precio', 'Costo', 'Stock', 'Min_Stock', 'Ubicacion', 'IVA'];
+    const headers = ['ID', 'Nombre', 'SKU', 'Codigo_Barras', 'Categoria', 'Precio', ...(canViewProfits ? ['Costo'] : []), 'Stock', 'Min_Stock', 'Ubicacion', 'IVA'];
     const rows = products.map(p => [
-      p.id, p.name, p.sku, p.barcode, p.category, p.price, p.cost, p.stock, p.minStock, p.location, p.taxRate,
+      p.id, p.name, p.sku, p.barcode, p.category, p.price, ...(canViewProfits ? [p.cost] : []), p.stock, p.minStock, p.location, p.taxRate,
     ]);
     downloadCsv(`Inventario_${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
   };
@@ -173,6 +174,7 @@ export const InventoryPage: React.FC = () => {
           </div>
         </div>
 
+        {canViewProfits && (
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
           <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
             Inversión en Costo
@@ -184,6 +186,7 @@ export const InventoryPage: React.FC = () => {
             Margen bruto: {totalInventoryValue > 0 ? Math.round(((totalInventoryValue - totalCostValue) / totalInventoryValue) * 100) : 0}%
           </div>
         </div>
+        )}
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
           <div className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider flex items-center gap-1">
@@ -289,7 +292,7 @@ export const InventoryPage: React.FC = () => {
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th className="py-3 px-3">Costo</th>
+                {canViewProfits && <th className="py-3 px-3">Costo</th>}
                 <th 
                   className="py-3 px-3 cursor-pointer hover:text-slate-900"
                   onClick={() => toggleSort('stock')}
@@ -306,7 +309,7 @@ export const InventoryPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
               {filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={canViewProfits ? 9 : 8} className="py-12 text-center text-slate-400">
                     No se encontraron artículos con los filtros aplicados.
                   </td>
                 </tr>
@@ -362,7 +365,7 @@ export const InventoryPage: React.FC = () => {
                       <td className="py-3 px-3 font-semibold text-slate-900 tabular-nums">
                         {storeProfile.currencySymbol}{p.price.toFixed(2)}
                         {isBulk(p) && <span className="text-[10px] text-slate-500 font-normal"> /{p.unit === 'lt' ? 'L' : 'kg'}</span>}
-                        {isBulk(p) && p.price > 0 && (
+                        {canViewProfits && isBulk(p) && p.price > 0 && (
                           <div className={`text-[10px] font-semibold ${p.price - p.cost >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                             Ganancia {storeProfile.currencySymbol}{(p.price - p.cost).toFixed(2)} ({Math.round(((p.price - p.cost) / p.price) * 100)}%)
                           </div>
@@ -370,10 +373,12 @@ export const InventoryPage: React.FC = () => {
                       </td>
 
                       {/* Cost */}
+                      {canViewProfits && (
                       <td className="py-3 px-3 text-slate-500 tabular-nums">
                         {storeProfile.currencySymbol}{p.cost.toFixed(2)}
                         {isBulk(p) && <span className="text-[10px] text-slate-400"> /{p.unit === 'lt' ? 'L' : 'kg'}</span>}
                       </td>
+                      )}
 
                       {/* Stock Stepper */}
                       <td className="py-3 px-3">

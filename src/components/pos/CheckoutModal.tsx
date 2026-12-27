@@ -245,15 +245,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
 
           {paymentMethod === 'transfer' && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-1.5 text-xs">
-              <div className="font-semibold text-slate-700">Datos para Transferencia Directa</div>
-              <div className="text-slate-600 flex justify-between">
-                <span>Banco:</span>
-                <span className="font-medium text-slate-900">BBVA Empresas</span>
-              </div>
-              <div className="text-slate-600 flex justify-between">
-                <span>CLABE:</span>
-                <span className="font-mono font-medium text-slate-900">012180004492817293</span>
-              </div>
+              <div className="font-semibold text-slate-700">Transferencia</div>
+              <p className="text-slate-600 leading-relaxed">
+                Confirma en tu app bancaria que la transferencia llegó a tu cuenta antes de cobrar.
+              </p>
             </div>
           )}
 
