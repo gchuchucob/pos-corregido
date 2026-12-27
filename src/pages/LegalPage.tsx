@@ -13,11 +13,11 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 const PrivacyNotice: React.FC = () => (
   <>
     <h1 className="text-xl font-bold text-slate-900">Aviso de privacidad</h1>
-    <p className="text-xs text-slate-500">Última actualización: [FECHA]</p>
+    <p className="text-xs text-slate-500">Última actualización: 27 de diciembre de 2026</p>
 
     <Section title="1. Responsable de tus datos">
       <p>
-        [RAZÓN SOCIAL], con domicilio en [DOMICILIO], RFC [RFC], es responsable del tratamiento de tus datos personales
+        Ángel Francisco Cano Genaro, operador de Punto de Venta Cano, con domicilio en [DOMICILIO], es responsable del tratamiento de tus datos personales
         conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).
       </p>
     </Section>
@@ -56,7 +56,7 @@ const PrivacyNotice: React.FC = () => (
     <Section title="7. Tus derechos (ARCO)">
       <p>
         Puedes acceder, rectificar, cancelar u oponerte al uso de tus datos, y revocar tu consentimiento. Para ejercerlos escribe a
-        <strong> [CORREO DE PRIVACIDAD]</strong> con tu nombre, el correo de tu cuenta, lo que solicitas y una forma de contacto.
+        <strong> panchitocano88@gmail.com</strong> (teléfono 55 2817 4728), con tu nombre, el correo de tu cuenta, lo que solicitas y una forma de contacto.
         Responderemos en un plazo máximo de 20 días hábiles.
       </p>
     </Section>
@@ -70,12 +70,12 @@ const PrivacyNotice: React.FC = () => (
 const Terms: React.FC = () => (
   <>
     <h1 className="text-xl font-bold text-slate-900">Términos de servicio</h1>
-    <p className="text-xs text-slate-500">Última actualización: [FECHA]</p>
+    <p className="text-xs text-slate-500">Última actualización: 27 de diciembre de 2026</p>
 
     <Section title="1. El servicio">
       <p>
         Punto de Venta Cano es un sistema en la nube para registrar ventas, inventario, clientes y equipo de un negocio.
-        Lo ofrece [RAZÓN SOCIAL] (en adelante, “nosotros”).
+        Lo ofrece Ángel Francisco Cano Genaro, operador de Punto de Venta Cano (en adelante, “nosotros”).
       </p>
     </Section>
 
